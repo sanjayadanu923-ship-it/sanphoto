@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAN FILM BOOTH | WhatsApp Integrated</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;900&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --accent: #ffffff; --bg: #0a0a0a; --card: #151515; --gold: #c5a059; }
+        
+        body { 
+            font-family: 'Outfit', sans-serif; background: var(--bg); color: white; 
+            margin: 0; display: flex; flex-direction: column; align-items: center; padding-bottom: 100px;
+        }
+
+        .header { margin-top: 40px; text-align: center; }
+        .header h1 { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-style: italic; margin: 0; color: var(--accent); }
+        .header p { font-size: 0.6rem; letter-spacing: 5px; color: var(--gold); text-transform: uppercase; }
+
+        /* Area Kamera */
+        .viewport-box {
+            width: 90%; max-width: 600px; margin-top: 25px; position: relative;
+            border-radius: 20px; overflow: hidden; border: 1px solid #222;
+            aspect-ratio: 3/4; background: #000;
+        }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        .mirror { transform: scaleX(-1); }
+
+        #timer {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 120px; font-weight: 200; background: rgba(0,0,0,0.4); backdrop-filter: blur(10px);
+            display: none; z-index: 10;
+        }
+
+        /* Menu Panel */
+        .panel {
+            width: 90%; max-width: 600px; background: var(--card); margin-top: 20px;
+            padding: 20px; border-radius: 24px; box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        label { font-size: 0.6rem; font-weight: 800; color: #555; text-transform: uppercase; }
+        select { 
+            background: #000; color: white; border: 1px solid #333; padding: 12px; 
+            border-radius: 12px; font-size: 0.8rem; outline: none;
+        }
+
+        .btn-shoot {
+            width: 100%; background: white; color: black; border: none; padding: 18px;
+            border-radius: 15px; font-weight: 900; cursor: pointer; font-size: 1rem;
+        }
+
+        /* Output Film Strip */
+        #result-screen { display: none; margin-top: 30px; text-align: center; width: 100%; }
+        .film-frame {
+            background: #111; padding: 30px 0; display: inline-block;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.8); border-radius: 4px;
+        }
+        .film-frame img { width: 100%; max-width: 350px; display: block; }
+        
+        .action-btns { margin-top: 20px; display: flex; gap: 10px; justify-content: center; }
+        .btn-save { background: var(--gold); color: black; padding: 14px 25px; border-radius: 50px; text-decoration: none; font-weight: 800; font-size: 0.8rem; }
+        .btn-retake { background: #222; color: white; border: none; padding: 14px 25px; border-radius: 50px; cursor: pointer; }
+
+        /* FLOATING WHATSAPP BUTTON (Sesuai Warna Gold Tema) */
+        .wa-float {
+            position: fixed; bottom: 30px; right: 30px; 
+            background: var(--gold); color: black; 
+            width: 60px; height: 60px; border-radius: 50px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px; text-decoration: none;
+            box-shadow: 0 10px 30px rgba(197, 160, 89, 0.4);
+            z-index: 1000; transition: 0.3s;
+        }
+        .wa-float:hover { transform: scale(1.1); background: white; }
+
+        .flash { position: absolute; inset: 0; background: white; opacity: 0; pointer-events: none; z-index: 20; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>San Studio</h1>
+    <p>Premium Archive</p>
+</div>
+
+<div class="viewport-box" id="cam-box">
+    <div id="timer">3</div>
+    <div class="flash" id="flash"></div>
+    <video id="webcam" autoplay playsinline class="mirror"></video>
+</div>
+
+<div class="panel" id="ui">
+    <div class="controls-grid">
+        <div class="field">
+            <label>Photo Size</label>
+            <select id="aspect-ratio" onchange="updateViewport()">
+                <option value="portrait">Portrait (3:4)</option>
+                <option value="square">Square (1:1)</option>
+                <option value="classic">Classic Film</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>Frames</label>
+            <select id="shot-qty">
+                <option value="5">5 Frames</option>
+                <option value="4">4 Frames</option>
+                <option value="3">3 Frames</option>
+            </select>
+        </div>
+    </div>
+    <button class="btn-shoot" onclick="startSession()">START SESSION</button>
+</div>
+
+<div id="result-screen">
+    <div class="film-frame" id="output"></div>
+    <div class="action-btns">
+        <a href="#" class="btn-save" id="save-link" download="1fot.png">SAVE TO ARCHIVE</a>
+        <button class="btn-retake" onclick="location.reload()">RETAKE</button>
+    </div>
+</div>
+
+<a href="https://wa.me/6285896011259?text=Halo%20San%20Studio" class="wa-float" target="_blank">
+    <i class="fab fa-whatsapp"></i>
+</a>
+
+<canvas id="hidden-canvas" style="display:none;"></canvas>
+
+<script>
+    const video = document.getElementById('webcam');
+    const timerEl = document.getElementById('timer');
+    const flash = document.getElementById('flash');
+    const camBox = document.getElementById('cam-box');
+    let photos = [];
+
+    function updateViewport() {
+        const ratio = document.getElementById('aspect-ratio').value;
+        if(ratio === 'portrait') camBox.style.aspectRatio = "3/4";
+        else if(ratio === 'square') camBox.style.aspectRatio = "1/1";
+        else camBox.style.aspectRatio = "16/9";
+    }
+
+    async function init() {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+        video.srcObject = stream;
+    }
+
+    async function startSession() {
+        document.getElementById('ui').style.display = 'none';
+        const n = parseInt(document.getElementById('shot-qty').value);
+        photos = [];
+
+        for(let i=0; i<n; i++) {
+            await countdown(3);
+            takeSnap();
+            flash.style.opacity = '1';
+            setTimeout(() => flash.style.opacity = '0', 100);
+            await new Promise(r => setTimeout(r, 600));
+        }
+        renderFilmStrip();
+    }
+
+    function countdown(s) {
+        return new Promise(res => {
+            timerEl.style.display = 'flex';
+            let c = s; timerEl.innerText = c;
+            const t = setInterval(() => {
+                c--; timerEl.innerText = c;
+                if(c <= 0) { clearInterval(t); timerEl.style.display = 'none'; res(); }
+            }, 1000);
+        });
+    }
+
+    function takeSnap() {
+        const canvas = document.getElementById('hidden-canvas');
+        const ratio = document.getElementById('aspect-ratio').value;
+        if(ratio === 'portrait') { canvas.width = 750; canvas.height = 1000; }
+        else if(ratio === 'square') { canvas.width = 1000; canvas.height = 1000; }
+        else { canvas.width = 1000; canvas.height = 600; }
+
+        const ctx = canvas.getContext('2d');
+        const vW = video.videoWidth, vH = video.videoHeight;
+        const sRatio = canvas.width / canvas.height;
+        let sW = vW, sH = vH;
+        if (vW / vH > sRatio) sW = vH * sRatio; else sH = vW / sRatio;
+        const sX = (vW - sW) / 2, sY = (vH - sH) / 2;
+
+        ctx.save();
+        if(video.classList.contains('mirror')) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(video, sX, sY, sW, sH, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        photos.push(canvas.toDataURL('image/png'));
+    }
+
+    function renderFilmStrip() {
+        const canvas = document.getElementById('hidden-canvas');
+        const ctx = canvas.getContext('2d');
+        const ratio = document.getElementById('aspect-ratio').value;
+        const n = photos.length;
+        const pW = (ratio === 'portrait') ? 750 : 1000;
+        const pH = (ratio === 'portrait') ? 1000 : (ratio === 'square' ? 1000 : 600);
+        const margin = 80;
+
+        canvas.width = pW + 160;
+        canvas.height = (pH * n) + (margin * (n + 1)) + 150;
+        ctx.fillStyle = "#111";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#1a1a1a";
+        for(let y=20; y < canvas.height - 150; y += 60) {
+            ctx.roundRect(20, y, 30, 40, 5); ctx.roundRect(canvas.width - 50, y, 30, 40, 5); ctx.fill();
+        }
+
+        let loaded = 0;
+        photos.forEach((src, i) => {
+            const img = new Image();
+            img.onload = () => {
+                ctx.drawImage(img, 80, margin + (i * (pH + margin)), pW, pH);
+                loaded++;
+                if(loaded === n) {
+                    ctx.fillStyle = "white"; ctx.textAlign = "center"; ctx.font = "italic 40px 'Playfair Display'";
+                    ctx.fillText("San Studio", canvas.width/2, canvas.height - 70);
+                    const final = canvas.toDataURL('image/png');
+                    document.getElementById('output').innerHTML = `<img src="${final}">`;
+                    document.getElementById('save-link').href = final;
+                    document.getElementById('result-screen').style.display = 'block';
+                    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+                }
+            };
+            img.src = src;
+        });
+    }
+    init();
+</script>
+</body>
+</html>
